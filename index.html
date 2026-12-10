@@ -24,6 +24,16 @@
 :root[data-loja='3d']{--acc:#7c7d22;--accsoft:#eef0d6;--acc2:#e9694a}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.seg button[aria-pressed=true]{background:var(--acc)!important;color:#fff!important}
+#form{border-top:8px solid var(--acc)}
+.lojaBanner{background:var(--accsoft);color:var(--acc);border:2px solid var(--acc);border-radius:14px;padding:10px 14px;font-family:Fredoka,sans-serif;font-weight:600;font-size:20px;display:flex;align-items:center;gap:10px;margin:-2px 0 6px}
+.lojaBanner small{font:600 14px "Nunito Sans",sans-serif;color:var(--muted)}
+#salvar{background:var(--acc)}
+.lojaPill{display:inline-block;background:var(--acc);color:#fff;border-radius:999px;padding:6px 18px;font-family:Fredoka,sans-serif;font-weight:600;font-size:22px;margin:4px 0 8px}
+.aviso{background:#fff3cd;border:2px solid #e0a800;color:#5c4400;border-radius:14px;padding:12px 14px;text-align:left;font-weight:700;margin:10px 0}
+.aviso .btn{margin-top:10px;width:100%;background:#e0a800;color:#3a2a00;font-size:16px}
+.mover{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.mover span{font-weight:800;font-size:14px;color:var(--muted)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
 h1,h2,h3,.f{font-family:Fredoka,"Nunito Sans",sans-serif;font-weight:600;margin:0;line-height:1.1}
 button,input,select{font:inherit;color:inherit}
@@ -112,6 +122,8 @@ label.l{display:block;font-weight:800;font-size:14px;margin:14px 0 6px;color:var
 <main class="wrap grid">
   <form class="card" id="form" autocomplete="off">
     <h2><span id="formTitle">Nova venda</span><span class="tag" id="editTag" hidden>editando</span></h2>
+    <div class="lojaBanner" id="lojaBanner"></div>
+    <div class="mover" id="moverBox" hidden><span>Loja desta venda:</span><button type="button" class="chip" data-ml="roupas">Roupas</button><button type="button" class="chip" data-ml="3d">Produtos 3D</button></div>
     <label class="l" for="desc">Descrição do produto</label>
     <input class="in" id="desc" autocapitalize="characters" placeholder="Ex.: vestido midi floral">
     <label class="l">Forma de pagamento</label>
@@ -298,11 +310,14 @@ textarea.in{height:auto;min-height:96px;padding:10px 14px;line-height:1.4;resize
 
 <div class="modal" id="mConf" role="dialog" aria-modal="true" aria-labelledby="mConfT">
   <div class="sheet" style="text-align:center">
-    <h2 id="mConfT">Confirme a vendedora</h2>
-    <p>Esta venda vai ficar no nome de:</p>
+    <h2 id="mConfT">Confirme a venda</h2>
+    <p>Lançando na loja:</p>
+    <div class="lojaPill" id="cfLoja"></div>
+    <div class="aviso" id="cfAviso" hidden><span id="cfAvisoTxt"></span><button class="btn" type="button" id="cfMudar"></button></div>
+    <p>No nome de:</p>
     <div class="f" id="cfVend" style="font-size:40px;font-weight:700;color:var(--sal);margin:6px 0 10px"></div>
     <p id="cfDet" style="color:var(--ink);font-weight:600"></p>
-    <div class="actions"><button class="btn" id="cfOk">Sim, sou eu — registrar</button><button class="btn sec" id="cfTroca">Não, trocar vendedora</button></div>
+    <div class="actions"><button class="btn" id="cfOk" style="background:var(--acc)">Sim, registrar</button><button class="btn sec" id="cfTroca">Não, trocar vendedora</button></div>
     <div class="err" id="cfErr"></div>
   </div>
 </div>
@@ -427,7 +442,15 @@ st.vend=null;st.relP=ls.get('olinda.relP','dia');
 
 /* ---------- render ---------- */
 function setStatus(t,warn){const s=$('status');s.textContent=t;s.className='status'+(warn?' warn':'')}
-function renderLoja(){document.documentElement.dataset.loja=st.loja;for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.loja===st.loja);$('desc').placeholder=st.loja==='3d'?'Ex.: peça 3D':'Ex.: vestido midi floral'}
+const NORM=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+const PAL={roupas:['VESTID','BLUSA','SAIA','SHORT','BERMUDA','REGATA','CALCA','CROPPED','BODY','MACAC','CONJUNTO','BLAZER','CAMISA','T-SHIRT','TSHIRT','JAQUETA','CASACO','CARDIGAN','TRICO','KIMONO','COLETE','TOP\\b','BIQUINI','MAIO\\b','LEGGING','JEANS','MODAL','LINHO','LAISE','LESE','LASE','TULE','ORGANZA','POLIAMIDA','TRICOLINE','LIOCEL','CINTO','BOLSA','SANDALIA','PIJAMA','LINGERIE','SUTIA','CALCINHA','ROUPA'],
+ "3d":['CHAVEIRO','NOSSA SENHORA','N\\.? ?SRA','JESUS','SANTO','SANTA\\b','TERCO','PLACA','PRESEPIO','CAPELA','GUIRLANDA','VELA\\b','3D\\b','APARECIDA','ROGAI','ANJO','CRUCIFIXO','ORATORIO','ESTATUA','IMAGEM','MARIA\\b','SAO\\b','LUMINARIA','VASO','TOPO DE BOLO','SUPORTE','PECA 3D','IMPRESS']};
+const RX={};for(const k in PAL)RX[k]=new RegExp('\\b('+PAL[k].join('|')+')');
+function lojaSugerida(desc){const t=NORM(desc),r=RX.roupas.test(t),d=RX['3d'].test(t);return r&&!d?'roupas':d&&!r?'3d':null}
+function renderLoja(){document.documentElement.dataset.loja=st.editLoja||st.loja;
+  const lj=st.editLoja||st.loja;$('lojaBanner').innerHTML='Loja '+LOJAS[lj].toUpperCase()+' <small>· as vendas entram nesta loja</small>';
+  $('salvar').textContent=st.edit?'Salvar alteração':'Registrar venda em '+LOJAS[lj];
+  for(const b of document.querySelectorAll('#moverBox [data-ml]'))b.setAttribute('aria-pressed',b.dataset.ml===lj);for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.loja===st.loja);$('desc').placeholder=st.loja==='3d'?'Ex.: peça 3D':'Ex.: vestido midi floral'}
 function renderDay(){
   const d=parseD(st.dia),hoje=ymd(new Date());
   $('dia').value=st.dia;
@@ -606,9 +629,9 @@ $('lgForm').addEventListener('submit',async e=>{
 
 /* ---------- form ---------- */
 function resetForm(){
-  st.edit=null;$('desc').value='';$('valor').value='';$('err').textContent='';
+  st.edit=null;st.editLoja=null;$('moverBox').hidden=true;$('desc').value='';$('valor').value='';$('err').textContent='';
   $('formTitle').textContent='Nova venda';$('editTag').hidden=true;$('cancelar').hidden=true;$('excluir').hidden=true;$('excluir').dataset.c='';$('excluir').textContent='Excluir';$('salvar').textContent='Registrar venda';
-  renderSum();
+  renderLoja();renderSum();
 }
 let pend=null;
 $('form').addEventListener('submit',e=>{
@@ -622,11 +645,22 @@ $('form').addEventListener('submit',e=>{
   const pagto=st.pag==='Crédito'?'CRÉDITO '+st.parc+'X':st.pag.toUpperCase();
   const old=st.edit?st.vendas.find(v=>v.id===st.edit):null;
   const now=new Date();
-  pend={editId:st.edit,loja:st.loja,doc:{desc,pagto,valor,vendedor:st.vend,dia:st.dia,hora:old?old.hora:pad(now.getHours())+':'+pad(now.getMinutes()),ts:old?old.ts:Date.now()}};
+  pend={editId:st.edit,loja:st.editLoja||st.loja,doc:{desc,pagto,valor,vendedor:st.vend,dia:st.dia,hora:old?old.hora:pad(now.getHours())+':'+pad(now.getMinutes()),ts:old?old.ts:Date.now()}};
   $('cfVend').textContent=st.vend;
-  $('cfDet').textContent=desc+' · '+pagto+' · '+brl(valor)+' · '+LOJAS[st.loja];
+  $('cfDet').textContent=desc+' · '+pagto+' · '+brl(valor);
+  mostrarLojaConf();
   $('cfErr').textContent='';openM('mConf');$('cfOk').focus();
 });
+function mostrarLojaConf(){
+  const lj=pend.loja,sug=lojaSugerida(pend.doc.desc);
+  document.documentElement.dataset.loja=lj;
+  $('cfLoja').textContent=LOJAS[lj];
+  $('cfOk').textContent='Sim, registrar em '+LOJAS[lj];
+  const errado=sug&&sug!==lj;
+  $('cfAviso').hidden=!errado;
+  if(errado){$('cfAvisoTxt').textContent='Atenção: “'+pend.doc.desc+'” parece ser da loja '+LOJAS[sug]+', mas está sendo lançado em '+LOJAS[lj]+'.';$('cfMudar').textContent='Mudar para '+LOJAS[sug]+' e conferir';$('cfMudar').dataset.lj=sug}
+}
+$('cfMudar').addEventListener('click',()=>{if(!pend)return;pend.loja=$('cfMudar').dataset.lj;mostrarLojaConf()});
 $('cfOk').addEventListener('click',async()=>{
   if(!pend)return;const b=$('cfOk');b.disabled=true;
   try{
@@ -634,13 +668,15 @@ $('cfOk').addEventListener('click',async()=>{
     const {error}=pend.editId?await sb.from('vendas').update(row).eq('id',pend.editId):await sb.from('vendas').insert(row);
     if(error)throw error;
     carregar(true);
-    pend=null;$('mConf').classList.remove('on');
+    const salvouEm=pend.loja;pend=null;$('mConf').classList.remove('on');
+    if(salvouEm!==st.loja){st.loja=salvouEm;ls.set('olinda.loja',st.loja);renderAll();syncCur()}
     st.pag='PIX';st.parc=1;st.vend=null;renderPag();renderVend();
     resetForm();$('desc').focus();
   }catch(er){$('cfErr').textContent='Não salvou — verifique a internet e tente de novo.'}
   b.disabled=false;
 });
-$('cfTroca').addEventListener('click',()=>{pend=null;st.vend=null;renderVend();$('mConf').classList.remove('on');$('err').textContent='Escolha a vendedora certa e registre de novo.';$('vends').scrollIntoView({behavior:'smooth',block:'center'})});
+$('cfTroca').addEventListener('click',()=>{pend=null;renderLoja();st.vend=null;renderVend();$('mConf').classList.remove('on');$('err').textContent='Escolha a vendedora certa e registre de novo.';$('vends').scrollIntoView({behavior:'smooth',block:'center'})});
+$('moverBox').addEventListener('click',e=>{const b=e.target.closest('[data-ml]');if(!b)return;st.editLoja=b.dataset.ml;renderLoja()});
 $('pagtos').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;st.pag=b.dataset.p;renderPag()});
 $('parc').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;st.parc=+b.dataset.n;renderPag()});
 $('vends').addEventListener('click',e=>{
@@ -654,7 +690,7 @@ $('rows').addEventListener('click',e=>{
   st.edit=r.id;$('desc').value=r.desc;$('valor').value=(r.valor/100).toLocaleString('pt-BR',{minimumFractionDigits:2});
   const g=grupo(r.pagto);st.pag=g;st.parc=g==='Crédito'?(parseInt(r.pagto.replace(/\D/g,''))||1):1;st.vend=r.vendedor;
   if(!vendList().includes(r.vendedor))st.vend=r.vendedor;
-  $('formTitle').textContent='Corrigir venda';$('editTag').hidden=false;$('cancelar').hidden=false;$('excluir').hidden=false;$('salvar').textContent='Salvar alteração';
+  st.editLoja=r.loja;$('moverBox').hidden=false;$('formTitle').textContent='Corrigir venda';$('editTag').hidden=false;$('cancelar').hidden=false;$('excluir').hidden=false;$('salvar').textContent='Salvar alteração';
   renderPag();renderVend();renderSum();$('form').scrollIntoView({behavior:'smooth',block:'start'});
 });
 $('cancelar').addEventListener('click',resetForm);
