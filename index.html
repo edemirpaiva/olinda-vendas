@@ -256,6 +256,7 @@ textarea.in{height:auto;min-height:96px;padding:10px 14px;line-height:1.4;resize
 <div class="modal" id="mCfg" role="dialog" aria-modal="true" aria-labelledby="mCfgT">
   <form class="sheet" id="cfgForm">
     <h2 id="mCfgT">Configurações</h2>
+    <button class="btn" type="button" id="abrirMes" style="width:100%;margin:8px 0 6px">Relatório do mês</button>
     <label class="l" for="cWa">WhatsApp da empresa (com DDD)</label>
     <input class="in" id="cWa" inputmode="tel" placeholder="Ex.: 11 99999-9999">
     <label class="l" for="cVr">Vendedoras — valem para as duas lojas (uma por linha)</label>
@@ -297,6 +298,51 @@ textarea.in{height:auto;min-height:96px;padding:10px 14px;line-height:1.4;resize
     <div class="ok" id="lgOk"></div>
     <p><button class="link" id="lgModo" type="button">Primeiro acesso? Criar senha</button><br><button class="link" id="lgEsqueci" type="button">Esqueci a senha</button></p>
     <div id="lgPend" hidden><button class="btn sec" id="lgSair" type="button" style="width:100%">Sair e entrar com outro e-mail</button></div>
+  </div>
+</div>
+
+<style>
+#mMes{padding:0;background:var(--bg)}#mMes.on{display:block}
+#mMes .full{background:var(--bg);width:100%;min-height:100vh;padding:0 0 40px}
+.mhd{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:12px max(4vw,14px);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mhd h2{font-size:clamp(22px,3vw,30px);color:var(--brown);margin-right:auto}
+.mhd .nav{display:flex;align-items:center;gap:6px}
+.mhd .nav b{min-width:9.5em;text-align:center;font-family:Fredoka,sans-serif;font-size:19px}
+@media(max-width:600px){.mhd #mFechar{order:1}.mhd .nav{order:2;width:100%;justify-content:space-between}}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:18px max(4vw,14px) 0;max-width:1240px;margin:0 auto}
+@media(max-width:900px){.mgrid{grid-template-columns:minmax(0,1fr)}}
+.mcol .lh{background:var(--brownbg);color:#fff8ec;border-radius:20px 20px 0 0;padding:14px 20px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mcol .lh h3{color:#fff8ec;margin:0;font-size:24px}
+.mcol .card{border-radius:0 0 20px 20px;border-top:0}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:6px}
+.kpi{background:var(--soft);border-radius:14px;padding:12px 14px}
+.kpi small{display:block;color:var(--muted);font-weight:700;font-size:13px}
+.kpi b{font-family:Fredoka,sans-serif;font-size:24px;color:var(--brown);white-space:nowrap}
+.kpi.big{grid-column:1/-1;background:var(--sal)}.kpi.big small,.kpi.big b{color:#fff}.kpi.big b{font-size:38px}
+.mcol.d3 .kpi.big{background:var(--olive)}
+.mt{width:100%;font-size:14px;border-radius:12px;margin-top:4px}
+.mt th,.mt td{padding:8px 10px}
+.mt td.n,.mt th.n{text-align:right;white-space:nowrap}
+.mt tr.sub td{color:var(--muted);font-size:13px}.mt tr.sub td:first-child{padding-left:24px}
+.mt tr.tt td{font-weight:800;background:var(--soft)}
+details.dd{margin-top:16px}details.dd summary{cursor:pointer;font-weight:800;color:var(--olive);min-height:40px;display:flex;align-items:center}
+.mfoot{max-width:1240px;margin:18px auto 0;padding:0 max(4vw,14px);display:flex;gap:10px;flex-wrap:wrap}
+.mfoot .btn{flex:0 1 auto}
+</style>
+<div class="modal" id="mMes" role="dialog" aria-modal="true" aria-labelledby="mMesT">
+  <div class="full">
+    <div class="mhd">
+      <h2 id="mMesT">Relatório do mês</h2>
+      <div class="nav">
+        <button class="icon" id="mPrev" aria-label="Mês anterior"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <b id="mNome"></b>
+        <button class="icon" id="mNext" aria-label="Próximo mês"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+      </div>
+      <button class="pill" id="mFechar">Fechar</button>
+    </div>
+    <div class="status" id="mStatus" style="max-width:1240px;margin:10px auto 0;padding:0 max(4vw,14px)"></div>
+    <div class="mgrid" id="mBody"></div>
+    <div class="mfoot"><button class="btn sec" id="mCsv">Baixar planilha do mês (Excel)</button></div>
   </div>
 </div>
 
@@ -578,6 +624,71 @@ function openCfg(){
   $('cWa').value=st.cfg.wa||'';$('cVr').value=vendList().join('\n');$('cfgErr').textContent='';openM('mCfg');
 }
 $('btnCfg').addEventListener('click',openCfg);
+/* ---------- relatório do mês ---------- */
+let mRef=null,mRows=[];
+function mesNome(d){return MESES[d.getMonth()].replace(/^./,c=>c.toUpperCase())+' de '+d.getFullYear()}
+async function abrirMes(ref){
+  mRef=ref;$('mNome').textContent=mesNome(ref);$('mBody').innerHTML='';$('mStatus').textContent='Carregando…';
+  $('mCfg').classList.remove('on');openM('mMes');
+  const a=ymd(new Date(ref.getFullYear(),ref.getMonth(),1)),b=ymd(new Date(ref.getFullYear(),ref.getMonth()+1,0));
+  const {data,error}=await sb.from('vendas').select('*').gte('dia',a).lte('dia',b).order('dia').order('ts').limit(10000);
+  if(ref!==mRef)return;
+  if(error){$('mStatus').textContent='Não consegui buscar as vendas do mês — verifique a internet.';return}
+  mRows=data.map(fromRow);
+  const hoje=ymd(new Date());
+  $('mStatus').textContent=b<hoje?'Mês encerrado · '+mRows.length+' vendas nas duas lojas':'Mês em andamento (até hoje) · os números ainda vão mudar';
+  $('mBody').innerHTML=Object.keys(LOJAS).map(lj=>blocoMes(lj,mRows.filter(r=>r.loja===lj))).join('');
+}
+function blocoMes(lj,rows){
+  const n=rows.length,t=rows.reduce((a,r)=>a+r.valor,0),pc=(x,y)=>y?Math.round(x/y*100)+'%':'0%';
+  const head=`<div class="mcol ${lj==='3d'?'d3':''}"><div class="lh"><h3>Loja ${LOJAS[lj]}</h3><span>${n} ${n===1?'venda':'vendas'}</span></div><div class="card">`;
+  if(!n)return head+'<div class="empty">Nenhuma venda neste mês.</div></div></div>';
+  const porDia={};for(const r of rows){(porDia[r.dia]=porDia[r.dia]||{q:0,v:0});porDia[r.dia].q++;porDia[r.dia].v+=r.valor}
+  const dias=Object.keys(porDia).sort(),melhor=dias.slice().sort((a,b)=>porDia[b].v-porDia[a].v)[0];
+  const fd=d=>{const x=parseD(d);return pad(x.getDate())+'/'+pad(x.getMonth()+1)+' ('+DIAS[x.getDay()].slice(0,3)+')'};
+  let h=head+`<div class="kpis">
+    <div class="kpi big"><small>Total do mês</small><b>${brl(t)}</b></div>
+    <div class="kpi"><small>Ticket médio</small><b>${brl(Math.round(t/n))}</b></div>
+    <div class="kpi"><small>Dias com venda</small><b>${dias.length}</b></div>
+    <div class="kpi"><small>Média por dia vendido</small><b>${brl(Math.round(t/dias.length))}</b></div>
+    <div class="kpi"><small>Melhor dia</small><b>${brl(porDia[melhor].v)}</b><small>${fd(melhor)}</small></div>
+  </div>`;
+  // pagamentos
+  const pg={};for(const p of PAGTOS)pg[p]={q:0,v:0};for(const r of rows){const g=grupo(r.pagto);pg[g].q++;pg[g].v+=r.valor}
+  const cr=rows.filter(r=>grupo(r.pagto)==='Crédito'),nP=r=>parseInt(String(r.pagto).replace(/\D/g,''))||1,pp={};
+  for(const r of cr){const k=nP(r);(pp[k]=pp[k]||{q:0,v:0});pp[k].q++;pp[k].v+=r.valor}
+  h+=`<h3>Formas de pagamento</h3><div class="scroll"><table class="mt"><thead><tr><th>Forma</th><th class="n">Vendas</th><th class="n">% vendas</th><th class="n">Valor</th><th class="n">% valor</th></tr></thead><tbody>`;
+  h+=PAGTOS.map(p=>`<tr><td><b>${p}</b></td><td class="n">${pg[p].q}</td><td class="n">${pc(pg[p].q,n)}</td><td class="n">${brl(pg[p].v)}</td><td class="n">${pc(pg[p].v,t)}</td></tr>`+(p==='Crédito'?Object.keys(pp).map(Number).sort((a,b)=>a-b).map(k=>`<tr class="sub"><td>↳ ${k}x</td><td class="n">${pp[k].q}</td><td class="n">${pc(pp[k].q,cr.length)} do crédito</td><td class="n">${brl(pp[k].v)}</td><td class="n">${pc(pp[k].v,t)}</td></tr>`).join(''):'')).join('');
+  h+=`<tr class="tt"><td>Total</td><td class="n">${n}</td><td class="n">100%</td><td class="n">${brl(t)}</td><td class="n">100%</td></tr></tbody></table></div>`;
+  // vendedoras
+  const vd={};for(const r of rows){(vd[r.vendedor]=vd[r.vendedor]||{q:0,v:0});vd[r.vendedor].q++;vd[r.vendedor].v+=r.valor}
+  const vk=Object.keys(vd).sort((a,b)=>vd[b].v-vd[a].v);
+  h+=`<h3>Por vendedora</h3><div class="scroll"><table class="mt"><thead><tr><th>Vendedora</th><th class="n">Vendas</th><th class="n">Total</th><th class="n">% do mês</th><th class="n">Ticket médio</th></tr></thead><tbody>`;
+  h+=vk.map((k,i)=>`<tr><td><b>${i===0?'★ ':''}${esc(k)}</b></td><td class="n">${vd[k].q}</td><td class="n">${brl(vd[k].v)}</td><td class="n">${pc(vd[k].v,t)}</td><td class="n">${brl(Math.round(vd[k].v/vd[k].q))}</td></tr>`).join('');
+  h+=`</tbody></table></div>`;
+  // dia da semana
+  const sem={};for(const r of rows){const k=(parseD(r.dia).getDay()+6)%7;(sem[k]=sem[k]||{q:0,v:0});sem[k].q++;sem[k].v+=r.valor}
+  const nomes=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+  h+=`<h3>Por dia da semana</h3><table class="mt"><thead><tr><th>Dia</th><th class="n">Vendas</th><th class="n">Total</th></tr></thead><tbody>`+[0,1,2,3,4,5,6].filter(k=>sem[k]).map(k=>`<tr><td>${nomes[k]}</td><td class="n">${sem[k].q}</td><td class="n">${brl(sem[k].v)}</td></tr>`).join('')+`</tbody></table>`;
+  // por dia (conferência)
+  h+=`<details class="dd"><summary>Conferência dia a dia (${dias.length} dias)</summary><div class="scroll"><table class="mt"><thead><tr><th>Dia</th><th class="n">Vendas</th><th class="n">PIX</th><th class="n">Dinheiro</th><th class="n">Débito</th><th class="n">Crédito</th><th class="n">Total</th></tr></thead><tbody>`;
+  h+=dias.map(d=>{const rs=rows.filter(r=>r.dia===d),sv=p=>rs.filter(r=>grupo(r.pagto)===p).reduce((a,r)=>a+r.valor,0);return `<tr><td>${fd(d)}</td><td class="n">${porDia[d].q}</td><td class="n">${brl(sv('PIX'))}</td><td class="n">${brl(sv('Dinheiro'))}</td><td class="n">${brl(sv('Débito'))}</td><td class="n">${brl(sv('Crédito'))}</td><td class="n"><b>${brl(porDia[d].v)}</b></td></tr>`}).join('');
+  h+=`<tr class="tt"><td>Total</td><td class="n">${n}</td><td class="n">${brl(pg['PIX'].v)}</td><td class="n">${brl(pg['Dinheiro'].v)}</td><td class="n">${brl(pg['Débito'].v)}</td><td class="n">${brl(pg['Crédito'].v)}</td><td class="n">${brl(t)}</td></tr></tbody></table></div>${pg['Outros'].q?'<div class="hint">Outros: '+brl(pg['Outros'].v)+' (incluído no total)</div>':''}</details>`;
+  return h+'</div></div>';
+}
+$('abrirMes').addEventListener('click',()=>{const d=parseD(st.dia);abrirMes(new Date(d.getFullYear(),d.getMonth(),1))});
+$('mPrev').addEventListener('click',()=>abrirMes(new Date(mRef.getFullYear(),mRef.getMonth()-1,1)));
+$('mNext').addEventListener('click',()=>abrirMes(new Date(mRef.getFullYear(),mRef.getMonth()+1,1)));
+$('mFechar').addEventListener('click',()=>$('mMes').classList.remove('on'));
+$('mCsv').addEventListener('click',()=>{
+  if(!mRows.length){$('mStatus').textContent='Não há vendas neste mês para baixar.';return}
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',num=c=>(c/100).toFixed(2).replace('.',',');
+  const linhas=[['Loja','Data','Hora','Descrição','Forma de pagamento','Valor','Vendedora'].map(q).join(';')];
+  for(const r of mRows.slice().sort((a,b)=>a.loja.localeCompare(b.loja)||a.dia.localeCompare(b.dia)||a.ts-b.ts)){const x=parseD(r.dia);linhas.push([LOJAS[r.loja],pad(x.getDate())+'/'+pad(x.getMonth()+1)+'/'+x.getFullYear(),r.hora,r.desc,r.pagto,num(r.valor),r.vendedor].map((v,i)=>i===5?v:q(v)).join(';'))}
+  const blob=new Blob(['﻿'+linhas.join('\r\n')],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=u;a.download='vendas-olinda-'+ymd(mRef).slice(0,7)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+});
+
 $('cfgForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const lines=s=>[...new Set(s.split('\n').map(x=>x.trim().toUpperCase()).filter(Boolean))];
