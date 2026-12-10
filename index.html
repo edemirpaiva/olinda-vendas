@@ -833,9 +833,9 @@ $('btnWa').addEventListener('click',async()=>{
   lastCanvas=await gerarImg(dados);$('prevImg').src=lastCanvas.toDataURL('image/png');
   lastBlob=await new Promise(r=>lastCanvas.toBlob(r,'image/png'));
   lastFile=new File([lastBlob],'fechamento-olinda-'+st.dia+'.png',{type:'image/png'});
-  let pode=false;try{pode=!!(navigator.canShare&&navigator.canShare({files:[lastFile]}))}catch(e){}
+  const pode=false; // no computador: copiar a foto e colar no WhatsApp
   $('compart').hidden=!pode;
-  $('waDica').innerHTML=pode?'Toque em <b>Enviar foto</b>, escolha o WhatsApp e a conversa da empresa. Não precisa salvar a foto.':'Toque no botão verde: a foto é copiada e o WhatsApp abre. Na conversa, cole a foto (no computador, <b>Ctrl+V</b>; no celular, toque e segure no campo de mensagem e escolha <b>Colar</b>).';$('abrirWa').classList.toggle('alt',pode);
+  $('waDica').innerHTML='Clique no botão verde: a foto é copiada e o WhatsApp abre. Na conversa da empresa, aperte <b>Ctrl+V</b> (no Mac, <b>Cmd+V</b>) e depois <b>Enter</b>.';
   if(falhou)$('waMsg').textContent='Atenção: não consegui buscar as vendas de uma das lojas — confira a internet e tente de novo.';
   const num=(st.cfg.wa||'').replace(/\D/g,''),full=num?(num.length<=11?'55'+num:num):'';
   $('abrirWa').href='https://wa.me/'+full+'?text='+encodeURIComponent(resumoTexto(dados));
@@ -852,17 +852,22 @@ $('compart').addEventListener('click',async()=>{
   try{await navigator.share({files:[lastFile]});$('waMsg').textContent='Pronto!'}
   catch(e){if(e&&e.name!=='AbortError')$('waMsg').textContent='Não consegui abrir o compartilhamento. Use “Copiar foto e abrir WhatsApp”.'}
 });
-function copiarFoto(){
-  if(!lastCanvas)return Promise.reject();
-  try{
-    const item=new ClipboardItem({'image/png':new Promise(r=>lastCanvas.toBlob(r,'image/png'))});
-    return navigator.clipboard.write([item]);
-  }catch(e){return Promise.reject(e)}
+async function copiarFoto(){
+  if(!lastBlob)throw new Error('sem foto');
+  if(!navigator.clipboard||!window.ClipboardItem)throw new Error('sem suporte');
+  await navigator.clipboard.write([new ClipboardItem({'image/png':lastBlob})]);
 }
-const okCopia='Foto copiada! No WhatsApp, toque e segure no campo de mensagem e escolha Colar.';
-const falhaCopia='Este aparelho não deixou copiar a foto. Use “Salvar foto no aparelho” e anexe no WhatsApp.';
-$('abrirWa').addEventListener('click',()=>{copiarFoto().then(()=>$('waMsg').textContent=okCopia,()=>$('waMsg').textContent=falhaCopia)});
-$('copiarImg').addEventListener('click',()=>{copiarFoto().then(()=>$('waMsg').textContent=okCopia,()=>$('waMsg').textContent=falhaCopia)});
+const okCopia='Foto copiada! Na conversa do WhatsApp, aperte Ctrl+V (no Mac, Cmd+V) e depois Enter.';
+const falhaCopia='O navegador não deixou copiar a foto. Clique em “Salvar foto no aparelho” e anexe o arquivo no WhatsApp (clipe 📎).';
+$('abrirWa').addEventListener('click',async e=>{
+  e.preventDefault();
+  const url=$('abrirWa').href;let copiou=false;
+  try{await copiarFoto();copiou=true}catch(er){}
+  $('waMsg').textContent=copiou?okCopia:falhaCopia;
+  const w=window.open(url,'_blank');try{if(w)w.opener=null}catch(_){}
+  if(!w&&copiou)$('waMsg').textContent='Foto copiada! O navegador bloqueou a abertura do WhatsApp: abra o WhatsApp Web ou o aplicativo, entre na conversa da empresa e aperte Ctrl+V.';
+});
+$('copiarImg').addEventListener('click',async()=>{try{await copiarFoto();$('waMsg').textContent=okCopia}catch(er){$('waMsg').textContent=falhaCopia}});
 $('copiar').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(resumoTexto(lastDados));$('waMsg').textContent='Resumo copiado.'}catch(e){$('waMsg').textContent='Não consegui copiar neste aparelho.'}});
 
 init();
