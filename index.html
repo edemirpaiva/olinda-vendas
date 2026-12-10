@@ -277,6 +277,9 @@ textarea.in{height:auto;min-height:96px;padding:10px 14px;line-height:1.4;resize
 #login form{text-align:left}
 #login .link{background:none;border:0;color:var(--brown);font-weight:700;text-decoration:underline;min-height:44px;padding:0 4px}
 #login .ok{text-align:center}
+.pw{position:relative}.pw .in{padding-right:56px}
+#olho{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:46px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:12px}
+#olho svg{width:24px;height:24px;fill:none;stroke:var(--brown);stroke-width:2;stroke-linecap:round}
 </style>
 <div id="login" role="dialog" aria-modal="true" aria-labelledby="lgT">
   <div class="box">
@@ -287,7 +290,7 @@ textarea.in{height:auto;min-height:96px;padding:10px 14px;line-height:1.4;resize
       <label class="l" for="lgEmail">E-mail</label>
       <input class="in" id="lgEmail" type="email" autocomplete="username" inputmode="email" required>
       <div id="lgSenhaBox"><label class="l" for="lgSenha">Senha</label>
-      <input class="in" id="lgSenha" type="password" autocomplete="current-password" minlength="6" required></div>
+      <div class="pw"><input class="in" id="lgSenha" type="password" autocomplete="current-password" minlength="6" required><button type="button" id="olho" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path id="olhoX" d="M3 3l18 18" hidden/></svg></button></div></div>
       <div class="err" id="lgErr" role="alert"></div>
       <div class="actions"><button class="btn" type="submit" id="lgBtn">Entrar</button></div>
     </form>
@@ -439,6 +442,7 @@ function showLogin(modo,email){
   $('lgSenha').autocomplete=modo==='criar'?'new-password':'current-password';
 }
 $('lgLogo').src=$('logo').src;
+$('olho').addEventListener('click',()=>{const i=$('lgSenha'),ver=i.type==='password';i.type=ver?'text':'password';$('olho').setAttribute('aria-pressed',ver);$('olho').setAttribute('aria-label',ver?'Esconder senha':'Mostrar senha');$('olhoX').toggleAttribute('hidden',!ver);i.focus()});
 $('lgModo').addEventListener('click',()=>showLogin(lgModo==='entrar'?'criar':'entrar'));
 $('lgEsqueci').addEventListener('click',()=>showLogin('esqueci'));
 $('lgForm').addEventListener('submit',async e=>{
