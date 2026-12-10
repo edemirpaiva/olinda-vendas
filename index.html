@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vendas Olinda</title>
-<meta name="theme-color" content="#74401f">
+<meta name="theme-color" content="#f6faec">
+<meta name="color-scheme" content="light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Vendas Olinda">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,8 +20,8 @@
    PICTURE: o próprio formulário + o fechamento do dia, com o tucano no topo
    COLOUR and TYPE: creme da logo, marrom tucano dominante, salmão de destaque, oliva de apoio; Fredoka + Nunito Sans
    LAYOUT: cabeçalho com logo e troca de loja; nova venda à esquerda, fechamento à direita; lista do dia embaixo */
-:root{color-scheme:light dark;--bg:light-dark(#f6faec,#1f140d);--card:light-dark(#fffff8,#2b1c12);--ink:light-dark(#3d2212,#f3ecdc);--brown:light-dark(#74401f,#e9b48f);--brownbg:#74401f;--sal:light-dark(#e9694a,#f28466);--olive:light-dark(#7c7d22,#b9bb52);--line:light-dark(#e4e2cf,#45301f);--muted:light-dark(#7d6a5a,#b8a593);--soft:light-dark(#f1eedb,#36251a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#f6faec;--card:#fffff8;--ink:#3d2212;--brown:#74401f;--brownbg:#74401f;--sal:#e9694a;--olive:#7c7d22;--line:#e4e2cf;--muted:#7d6a5a;--soft:#f1eedb;--acc:#e9694a;--accsoft:#fde7df;--acc2:#7c7d22}
+:root[data-loja='3d']{--acc:#7c7d22;--accsoft:#eef0d6;--acc2:#e9694a}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
@@ -204,6 +205,57 @@ tr.sel{background:var(--soft);box-shadow:inset 4px 0 var(--sal)}
   </div>
 </section>
 
+<style>
+#mlist{display:none}
+html.mob #form,html.mob .list table,html.mob .list .hint,html.mob .cfgEdit{display:none!important}
+html.mob #mlist{display:grid;gap:10px}
+html.mob body{font-size:16px}
+html.mob .logo{height:44px;border-radius:10px}
+html.mob .hd{gap:10px;padding-block:8px}
+html.mob .seg{background:#fff;border:1px solid var(--line)}
+html.mob .seg button{font-size:16px;min-height:42px}
+html.mob .seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+html.mob .day{padding-block:12px 2px;gap:8px}
+html.mob .day h1{font-size:24px;color:var(--ink);width:100%}
+html.mob .day .nav{margin-left:0;width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) 44px auto;gap:6px}
+html.mob .day input[type=date]{width:100%}
+html.mob .grid{padding-block:6px 14px;gap:14px}
+html.mob .card{border-radius:18px;padding:16px}
+html.mob .card h2{font-size:20px;color:var(--ink);margin-bottom:10px}
+html.mob .tot{display:block;border:0;padding:0;background:var(--acc);color:#fff;border-radius:16px;padding:16px 18px}
+html.mob .tot small{color:rgba(255,255,255,.85)}
+html.mob .tot .big{color:#fff;font-size:44px;margin-top:2px}
+html.mob .mes{text-align:left;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.35);display:flex;justify-content:space-between;align-items:baseline}
+html.mob .mes b{color:#fff}
+html.mob h3{color:var(--acc);font-size:17px;margin:16px 0 8px}
+html.mob .bar{grid-template-columns:6.2em minmax(0,1fr) auto;font-size:15px}
+html.mob .bar .tr i{background:var(--acc)}
+html.mob .bar.v .tr i{background:var(--acc2)}
+html.mob .sheet h2{color:var(--ink)}
+html.mob #abrirMes{background:var(--acc)}
+html.mob .day h1::first-letter{text-transform:uppercase}
+html.mob .mhd h2{color:var(--ink)}
+html.mob .mcol .lh{background:var(--sal)}html.mob .mcol.d3 .lh{background:var(--olive)}
+html.mob .mcol .kpi.big{background:#fde7df}html.mob .mcol.d3 .kpi.big{background:#eef0d6}
+html.mob .mcol .kpi.big small{color:var(--muted)}html.mob .mcol .kpi.big b{color:var(--sal)}html.mob .mcol.d3 .kpi.big b{color:var(--olive)}
+html.mob .kpi b{color:var(--ink)}
+html.mob .mcol h3{color:var(--ink)}html.mob .mcol .lh h3{color:#fff}
+html.mob .btn.wa{font-size:16px;min-height:50px}
+html.mob .rel .card{padding:16px}
+html.mob .relhd h2{font-size:20px;color:var(--ink)}
+html.mob .relhd .ctl{margin-left:0;width:100%}
+html.mob .mini{width:100%}html.mob .mini button{flex:1}
+html.mob .mini button[aria-pressed=true]{color:var(--acc)}
+html.mob .destaque{background:var(--accsoft)}
+html.mob .destaque .f{color:var(--acc)}
+html.mob .list h2{font-size:20px;color:var(--ink)}
+.vc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;border-left:4px solid var(--acc)}
+.vc b{font-weight:800;overflow-wrap:anywhere}
+.vc .v{font-weight:800;white-space:nowrap;text-align:right}
+.vc small{grid-column:1/-1;color:var(--muted);font-size:13px;font-weight:600}
+.leitura{display:none}
+html.mob .leitura{display:block;font-size:13px;color:var(--muted);text-align:center;padding:4px 0 24px}
+</style>
 <section class="wrap list">
   <h2>Vendas do dia</h2>
   <table class="stack">
@@ -211,6 +263,8 @@ tr.sel{background:var(--soft);box-shadow:inset 4px 0 var(--sal)}
     <tbody id="rows"></tbody>
   </table>
   <div class="hint">Toque numa venda para corrigir ou excluir.</div>
+  <div id="mlist"></div>
+  <p class="leitura">No celular a página é só para consulta. Para registrar ou corrigir vendas, use o computador da loja.</p>
 </section>
 
 <style>
@@ -257,12 +311,14 @@ textarea.in{height:auto;min-height:96px;padding:10px 14px;line-height:1.4;resize
   <form class="sheet" id="cfgForm">
     <h2 id="mCfgT">Configurações</h2>
     <button class="btn" type="button" id="abrirMes" style="width:100%;margin:8px 0 6px">Relatório do mês</button>
+    <div class="cfgEdit">
     <label class="l" for="cWa">WhatsApp da empresa (com DDD)</label>
     <input class="in" id="cWa" inputmode="tel" placeholder="Ex.: 11 99999-9999">
     <label class="l" for="cVr">Vendedoras — valem para as duas lojas (uma por linha)</label>
     <textarea class="in" id="cVr" style="min-height:150px"></textarea>
     <div class="actions"><button class="btn" type="submit">Salvar</button><button class="btn sec" type="button" data-close>Cancelar</button></div>
     <div class="err" id="cfgErr"></div>
+    </div>
     <p style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">Conectado como <b id="quem"></b></p>
     <button class="btn del" type="button" id="sair" style="width:100%">Sair desta conta</button>
   </form>
@@ -371,7 +427,7 @@ st.vend=null;st.relP=ls.get('olinda.relP','dia');
 
 /* ---------- render ---------- */
 function setStatus(t,warn){const s=$('status');s.textContent=t;s.className='status'+(warn?' warn':'')}
-function renderLoja(){for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.loja===st.loja);$('desc').placeholder=st.loja==='3d'?'Ex.: peça 3D':'Ex.: vestido midi floral'}
+function renderLoja(){document.documentElement.dataset.loja=st.loja;for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.loja===st.loja);$('desc').placeholder=st.loja==='3d'?'Ex.: peça 3D':'Ex.: vestido midi floral'}
 function renderDay(){
   const d=parseD(st.dia),hoje=ymd(new Date());
   $('dia').value=st.dia;
@@ -409,6 +465,7 @@ function renderSum(){
   $('porPag').innerHTML=bars(s.pag,PAGTOS,'');
   $('porVend').innerHTML=bars(s.ven,null,'v');
   $('rows').innerHTML=rows.length?rows.map(r=>`<tr data-id="${esc(r.id)}" class="${st.edit===r.id?'sel':''}"><td>${esc(r.hora||'')}</td><td>${esc(r.desc)}</td><td>${esc(r.pagto)}</td><td>${esc(r.vendedor)}</td><td class="n money"><b>${brl(r.valor)}</b></td></tr>`).join(''):`<tr><td colspan="5" class="empty">${st.loaded?'Nenhuma venda registrada neste dia.':'Carregando…'}</td></tr>`;
+  $('mlist').innerHTML=rows.length?rows.slice().reverse().map(r=>`<div class="vc"><b>${esc(r.desc)}</b><span class="v">${brl(r.valor)}</span><small>${esc(r.hora||'')} · ${esc(r.pagto)} · ${esc(r.vendedor)}</small></div>`).join(''):`<div class="empty">${st.loaded?'Nenhuma venda neste dia.':'Carregando…'}</div>`;
   renderRel();
 }
 function renderRel(){
@@ -445,6 +502,9 @@ function renderRel(){
 $('relP').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){st.relP=b.dataset.v;ls.set('olinda.relP',st.relP);renderRel()}});
 function renderAll(){renderLoja();renderDay();renderPag();renderVend();renderSum()}
 
+const MOB=matchMedia('(max-width:760px)');
+const setMob=()=>{document.documentElement.classList.toggle('mob',MOB.matches);$('fech').textContent=MOB.matches?'Resultado do dia':'Fechamento do dia'};
+setMob();try{MOB.addEventListener('change',setMob)}catch(e){MOB.addListener(setMob)}
 /* ---------- data ---------- */
 const SB_URL='https://wuzvejmahcollzhrvudc.supabase.co',SB_KEY='sb_publishable_Mn1eXDKZB9Ix3xo_-aE-ag_JKjPrWXJ';
 let sb=null;try{sb=supabase.createClient(SB_URL,SB_KEY)}catch(e){}
@@ -588,6 +648,7 @@ $('vends').addEventListener('click',e=>{
 });
 $('valor').addEventListener('input',e=>{const el=e.target,dg=el.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,9);el.value=dg?(parseInt(dg,10)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';try{el.setSelectionRange(el.value.length,el.value.length)}catch(_){}});
 $('rows').addEventListener('click',e=>{
+  if(MOB.matches)return;
   const tr=e.target.closest('tr[data-id]');if(!tr)return;
   const r=st.vendas.find(v=>v.id===tr.dataset.id);if(!r)return;
   st.edit=r.id;$('desc').value=r.desc;$('valor').value=(r.valor/100).toLocaleString('pt-BR',{minimumFractionDigits:2});
